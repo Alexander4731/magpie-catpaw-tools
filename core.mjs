@@ -1196,8 +1196,8 @@ export async function CatPawToolsAuthPlugin({ directory } = {}) {
               }
 
               const turnAbort = new AbortController()
-              const callerSignal = requestSignal(input, init)
-              const signal = callerSignal ? AbortSignal.any([callerSignal, turnAbort.signal]) : turnAbort.signal
+              const callerSignal = requestSignal(input, init) ?? AbortSignal.timeout(15 * 60_000)
+              const signal = AbortSignal.any([callerSignal, turnAbort.signal])
               let demand, cancelled = false
               const wake = () => { demand?.(); demand = null }
               signal.addEventListener("abort", wake, { once: true })
@@ -1268,6 +1268,7 @@ export async function CatPawToolsAuthPlugin({ directory } = {}) {
                     // non-streaming path would have used
                     const mapped = stepError(e, account)
                     const body = await mapped.json().catch(() => null)
+                    if (cancelled) return
                     const upstream = body?.error ?? {}
                     const error = {
                       message: upstream.message ?? String(e?.message ?? e),
